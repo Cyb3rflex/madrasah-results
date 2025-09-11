@@ -3,22 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <title>Madrasah Result Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    body { font-family: Arial, sans-serif; padding: 20px; }
-    .container { max-width: 800px; margin: auto; }
-    h1 { text-align: center; }
-    input, button { padding: 8px; margin: 5px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-    table, th, td { border: 1px solid #444; }
-    th, td { padding: 8px; text-align: center; }
-    .result-card { border: 2px solid #333; padding: 20px; margin-top: 20px; }
-    .print-btn { margin-top: 15px; background: green; color: #fff; border: none; cursor: pointer; }
-    #logoPreview { max-height: 100px; margin: 10px auto; display: block; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa;
+      padding: 20px;
+      color: #333;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 15px;
+      color: #2c3e50;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      outline: none;
+      font-size: 14px;
+    }
+    input:focus {
+      border-color: #2980b9;
+      box-shadow: 0 0 5px rgba(41,128,185,0.4);
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: bold;
+    }
+    button.add-btn { background: #27ae60; color: #fff; }
+    button.action-btn { background: #2980b9; color: #fff; margin-top: 10px; }
+    button.print-btn { background: #16a085; color: #fff; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th {
+      background: #2980b9;
+      color: #fff;
+      padding: 10px;
+    }
+    td {
+      padding: 8px;
+      text-align: center;
+    }
+    .result-card {
+      border: 2px solid #2c3e50;
+      padding: 25px;
+      margin-top: 25px;
+      border-radius: 12px;
+      background: #fdfdfd;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+    .header img {
+      max-height: 80px;
+      margin-bottom: 8px;
+    }
+    .student-info {
+      margin: 15px 0;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .summary {
+      margin-top: 15px;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: right;
+    }
+    .remarks {
+      margin-top: 10px;
+      font-style: italic;
+      color: #555;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Madrasah Result Generator</h1>
+    <h1>🕌 Madrasah Result Generator</h1>
 
     <h3>Madrasah Info</h3>
     <input id="madrasahName" placeholder="Madrasah Name">
@@ -33,7 +112,7 @@
     <input id="subjectName" placeholder="Subject">
     <input id="testScore" type="number" placeholder="Test">
     <input id="examScore" type="number" placeholder="Exam">
-    <button onclick="addSubject()">Add Subject</button>
+    <button class="add-btn" onclick="addSubject()">+ Add Subject</button>
 
     <table id="scoresTable">
       <tr>
@@ -45,26 +124,33 @@
       </tr>
     </table>
 
-    <button class="print-btn" onclick="generateResult()">Generate Result</button>
+    <button class="action-btn" onclick="generateResult()">Generate Result</button>
 
     <div id="result" class="result-card" style="display:none;">
-      <div style="text-align:center;">
-        <img id="logoPreview" src="" alt="Madrasah Logo">
-        <h2 id="madrasahTitle">🕌 Madrasah</h2>
+      <div class="header">
+        <img id="logoPreview" src="" alt="Madrasah Logo" style="display:none;">
+        <h2 id="madrasahTitle">Madrasah</h2>
       </div>
 
-      <p><b>Name:</b> <span id="rName"></span>  
-         <b>Class:</b> <span id="rClass"></span>  
-         <b>Roll No:</b> <span id="rRoll"></span></p>
+      <div class="student-info">
+        <b>Name:</b> <span id="rName"></span> <br>
+        <b>Class:</b> <span id="rClass"></span> <br>
+        <b>Roll No:</b> <span id="rRoll"></span>
+      </div>
 
       <table id="resultTable"></table>
 
-      <p><b>Total:</b> <span id="rTotal"></span>  
-         <b>Average:</b> <span id="rAverage"></span>  
-         <b>Overall Grade:</b> <span id="rGrade"></span></p>
-      <p><b>Remarks:</b> <span id="rRemark"></span></p>
+      <div class="summary">
+        Total: <span id="rTotal"></span> | 
+        Average: <span id="rAverage"></span> | 
+        Grade: <span id="rGrade"></span>
+      </div>
+      <div class="remarks">
+        Remarks: <span id="rRemark"></span>
+      </div>
 
-      <button onclick="window.print()">Print Result</button>
+      <button class="print-btn" onclick="window.print()">🖨 Print</button>
+      <button class="action-btn" onclick="downloadPDF()">⬇ Download PDF</button>
     </div>
   </div>
 
@@ -72,7 +158,6 @@
     let subjects = [];
     let logoData = "";
 
-    // load logo when uploaded
     document.getElementById("logoUpload").addEventListener("change", function(event) {
       const file = event.target.files[0];
       if (file) {
@@ -84,7 +169,6 @@
       }
     });
 
-    // function to determine grade
     function getGrade(score) {
       if (score >= 70) return "A";
       if (score >= 60) return "B";
@@ -93,7 +177,6 @@
       return "F";
     }
 
-    // remarks based on average
     function getRemark(avg) {
       if (avg >= 70) return "Excellent";
       if (avg >= 60) return "Very Good";
@@ -136,21 +219,16 @@
     function generateResult() {
       if (subjects.length === 0) return alert("Add at least one subject!");
 
-      // logo + madrasah name
-      document.getElementById("madrasahTitle").innerText = document.getElementById("madrasahName").value || "🕌 Madrasah";
+      document.getElementById("madrasahTitle").innerText = document.getElementById("madrasahName").value || "Madrasah";
       if (logoData) {
         document.getElementById("logoPreview").src = logoData;
         document.getElementById("logoPreview").style.display = "block";
-      } else {
-        document.getElementById("logoPreview").style.display = "none";
       }
 
-      // student info
       document.getElementById("rName").innerText = document.getElementById("studentName").value;
       document.getElementById("rClass").innerText = document.getElementById("studentClass").value;
       document.getElementById("rRoll").innerText = document.getElementById("studentRoll").value;
 
-      // results
       const resultTable = document.getElementById("resultTable");
       resultTable.innerHTML = `<tr><th>Subject</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>`;
       let totalScore = 0;
@@ -178,6 +256,19 @@
 
       document.getElementById("result").style.display = "block";
     }
+
+    async function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("p", "pt", "a4");
+
+      doc.html(document.getElementById("result"), {
+        callback: function (pdf) {
+          pdf.save("result.pdf");
+        },
+        x: 20,
+        y: 20
+      });
+    }
   </script>
 </body>
-  </html>
+</html>
