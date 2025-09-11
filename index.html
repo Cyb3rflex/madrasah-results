@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Madrasah Result Generator</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .container { max-width: 800px; margin: auto; }
+    h1 { text-align: center; }
+    input, button { padding: 8px; margin: 5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    table, th, td { border: 1px solid #444; }
+    th, td { padding: 8px; text-align: center; }
+    .result-card { border: 2px solid #333; padding: 20px; margin-top: 20px; }
+    .print-btn { margin-top: 15px; background: green; color: #fff; border: none; cursor: pointer; }
+    #logoPreview { max-height: 100px; margin: 10px auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Madrasah Result Generator</h1>
+
+    <h3>Madrasah Info</h3>
+    <input id="madrasahName" placeholder="Madrasah Name">
+    <input type="file" id="logoUpload" accept="image/*">
+
+    <h3>Student Info</h3>
+    <input id="studentName" placeholder="Student Name">
+    <input id="studentClass" placeholder="Class">
+    <input id="studentRoll" placeholder="Roll No">
+
+    <h3>Subject Scores</h3>
+    <input id="subjectName" placeholder="Subject">
+    <input id="testScore" type="number" placeholder="Test">
+    <input id="examScore" type="number" placeholder="Exam">
+    <button onclick="addSubject()">Add Subject</button>
+
+    <table id="scoresTable">
+      <tr>
+        <th>Subject</th>
+        <th>Test</th>
+        <th>Exam</th>
+        <th>Total</th>
+        <th>Grade</th>
+      </tr>
+    </table>
+
+    <button class="print-btn" onclick="generateResult()">Generate Result</button>
+
+    <div id="result" class="result-card" style="display:none;">
+      <div style="text-align:center;">
+        <img id="logoPreview" src="" alt="Madrasah Logo">
+        <h2 id="madrasahTitle">🕌 Madrasah</h2>
+      </div>
+
+      <p><b>Name:</b> <span id="rName"></span>  
+         <b>Class:</b> <span id="rClass"></span>  
+         <b>Roll No:</b> <span id="rRoll"></span></p>
+
+      <table id="resultTable"></table>
+
+      <p><b>Total:</b> <span id="rTotal"></span>  
+         <b>Average:</b> <span id="rAverage"></span>  
+         <b>Overall Grade:</b> <span id="rGrade"></span></p>
+      <p><b>Remarks:</b> <span id="rRemark"></span></p>
+
+      <button onclick="window.print()">Print Result</button>
+    </div>
+  </div>
+
+  <script>
+    let subjects = [];
+    let logoData = "";
+
+    // load logo when uploaded
+    document.getElementById("logoUpload").addEventListener("change", function(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          logoData = e.target.result;
+        }
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // function to determine grade
+    function getGrade(score) {
+      if (score >= 70) return "A";
+      if (score >= 60) return "B";
+      if (score >= 50) return "C";
+      if (score >= 40) return "D";
+      return "F";
+    }
+
+    // remarks based on average
+    function getRemark(avg) {
+      if (avg >= 70) return "Excellent";
+      if (avg >= 60) return "Very Good";
+      if (avg >= 50) return "Good";
+      if (avg >= 40) return "Fair";
+      return "Needs Improvement";
+    }
+
+    function addSubject() {
+      const name = document.getElementById("subjectName").value;
+      const test = parseInt(document.getElementById("testScore").value) || 0;
+      const exam = parseInt(document.getElementById("examScore").value) || 0;
+      const total = test + exam;
+
+      if (!name) return alert("Enter subject name!");
+
+      const grade = getGrade(total);
+      subjects.push({ name, test, exam, total, grade });
+      renderTable();
+    }
+
+    function renderTable() {
+      const table = document.getElementById("scoresTable");
+      table.innerHTML = `
+        <tr><th>Subject</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>
+      `;
+      subjects.forEach(s => {
+        table.innerHTML += `
+          <tr>
+            <td>${s.name}</td>
+            <td>${s.test}</td>
+            <td>${s.exam}</td>
+            <td>${s.total}</td>
+            <td>${s.grade}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function generateResult() {
+      if (subjects.length === 0) return alert("Add at least one subject!");
+
+      // logo + madrasah name
+      document.getElementById("madrasahTitle").innerText = document.getElementById("madrasahName").value || "🕌 Madrasah";
+      if (logoData) {
+        document.getElementById("logoPreview").src = logoData;
+        document.getElementById("logoPreview").style.display = "block";
+      } else {
+        document.getElementById("logoPreview").style.display = "none";
+      }
+
+      // student info
+      document.getElementById("rName").innerText = document.getElementById("studentName").value;
+      document.getElementById("rClass").innerText = document.getElementById("studentClass").value;
+      document.getElementById("rRoll").innerText = document.getElementById("studentRoll").value;
+
+      // results
+      const resultTable = document.getElementById("resultTable");
+      resultTable.innerHTML = `<tr><th>Subject</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>`;
+      let totalScore = 0;
+      subjects.forEach(s => {
+        resultTable.innerHTML += `
+          <tr>
+            <td>${s.name}</td>
+            <td>${s.test}</td>
+            <td>${s.exam}</td>
+            <td>${s.total}</td>
+            <td>${s.grade}</td>
+          </tr>
+        `;
+        totalScore += s.total;
+      });
+
+      const avg = (totalScore / subjects.length).toFixed(2);
+      const overallGrade = getGrade(avg);
+      const remark = getRemark(avg);
+
+      document.getElementById("rTotal").innerText = totalScore;
+      document.getElementById("rAverage").innerText = avg;
+      document.getElementById("rGrade").innerText = overallGrade;
+      document.getElementById("rRemark").innerText = remark;
+
+      document.getElementById("result").style.display = "block";
+    }
+  </script>
+</body>
+  </html>
