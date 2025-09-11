@@ -1,6 +1,7 @@
 # Madrasah Portal Result System
 
-# 📘 Madrasah Results Manager
+---
+📘 Madrasah Results Manager
 
 A simple and lightweight **results management system** for madrasahs and schools.  
 Built with **HTML, CSS, and JavaScript**, then wrapped with **Apache Cordova** for Android.  
@@ -25,7 +26,17 @@ Alfas (teachers) can:
 ---
 
 ## 📂 Project Structure
-madrasahResults/ ├── www/              # Main web app │   ├── index.html │   ├── style.css │   ├── script.js │   └── logo.png ├── config.xml        # Cordova app config ├── package.json └── platforms/        # Cordova platforms (android)
+```bash
+madrasahResults/
+├── www/    # Main web app
+    ├── index.html │
+    ├── style.css │
+    ├── script.js │
+    └── logo.png
+    ├── config.xml   # Cordova app config
+    ├── package.json
+    └── platforms/ # Cordova platforms(android)
+```
 
 ---
 
@@ -66,5 +77,5 @@ MIT License. Free to use and customize.
 
 ## 👨‍💻 Author
 
-Cyberflex
+Cyberflex 👾 •
 Full Stack Developer • Cybersecurity Analyst • Ethical Hacker
