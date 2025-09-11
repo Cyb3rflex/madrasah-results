@@ -6,7 +6,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
   <style>
     body { font-family: "Segoe UI", sans-serif; background: #f4f6f9; margin: 0; padding: 20px; }
-    .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
     h1 { text-align: center; color: #2c3e50; }
     input, button { padding: 10px; margin: 8px 5px; border-radius: 5px; border: 1px solid #ccc; }
     input:focus { outline: none; border-color: #3498db; }
@@ -56,40 +56,22 @@
     </table>
 
     <div class="actions">
-      <button class="print-btn" onclick="generateResult()">Generate Result</button>
+      <button class="btn" onclick="saveStudent()">Save Student</button>
+      <button class="print-btn" onclick="generateResults()">Generate All Results</button>
     </div>
 
-    <div id="result" class="result-card" style="display:none;">
-      <img id="rLogo" class="logo" style="display:none;">
-      <h2 id="rMadrasah"></h2>
-      <p><b>Name:</b> <span id="rName"></span>  
-         <b>Class:</b> <span id="rClass"></span>  
-         <b>Roll No:</b> <span id="rRoll"></span></p>
-
-      <table id="resultTable"></table>
-
-      <p><b>Total:</b> <span id="rTotal"></span>  
-         <b>Average:</b> <span id="rAverage"></span>  
-         <b>Overall Grade:</b> <span id="rGrade"></span></p>
-      <p><b>Remarks:</b> <span id="rRemark"></span></p>
-
-      <div class="actions">
-        <button class="print-btn" onclick="window.print()">Print</button>
-        <button class="pdf-btn" onclick="downloadPDF()">Download PDF</button>
-      </div>
-    </div>
+    <div id="allResults"></div>
   </div>
 
   <script>
-    let subjects = [];
+    let currentSubjects = [];
+    let students = [];
     let logoData = "";
 
     // handle logo upload
     document.getElementById("logoUpload").addEventListener("change", function(event) {
       const reader = new FileReader();
-      reader.onload = function(e) {
-        logoData = e.target.result;
-      }
+      reader.onload = function(e) { logoData = e.target.result; }
       reader.readAsDataURL(event.target.files[0]);
     });
 
@@ -111,29 +93,25 @@
 
     function addSubject() {
       const name = document.getElementById("subjectName").value.trim();
-      const test = parseInt(document.getElementById("testScore").value) || 0;
-      const exam = parseInt(document.getElementById("examScore").value) || 0;
+      const test = parseInt(document.getElementById("testScore").value);
+      const exam = parseInt(document.getElementById("examScore").value);
 
-      if (!name) return alert("Enter subject name!");
-      if (test === "" || exam === "") return alert("Enter test and exam scores!");
-
+      if (!name || isNaN(test) || isNaN(exam)) return alert("Enter all subject fields!");
       const total = test + exam;
       const grade = getGrade(total);
-      subjects.push({ name, test, exam, total, grade });
-      renderTable();
-
-      // clear inputs
+      currentSubjects.push({ name, test, exam, total, grade });
+      renderSubjects();
       document.getElementById("subjectName").value = "";
       document.getElementById("testScore").value = "";
       document.getElementById("examScore").value = "";
     }
 
-    function renderTable() {
+    function renderSubjects() {
       const table = document.getElementById("scoresTable");
       table.innerHTML = `
         <tr><th>Subject</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>
       `;
-      subjects.forEach(s => {
+      currentSubjects.forEach(s => {
         table.innerHTML += `
           <tr>
             <td>${s.name}</td>
@@ -146,66 +124,89 @@
       });
     }
 
-    function generateResult() {
+    function saveStudent() {
       const madrasah = document.getElementById("madrasahName").value.trim();
       const name = document.getElementById("studentName").value.trim();
       const cls = document.getElementById("studentClass").value.trim();
       const roll = document.getElementById("studentRoll").value.trim();
 
-      if (!madrasah || !name || !cls || !roll) {
-        return alert("Please fill all compulsory fields!");
-      }
-      if (subjects.length === 0) return alert("Add at least one subject!");
+      if (!madrasah || !name || !cls || !roll) return alert("Fill all student info!");
+      if (currentSubjects.length === 0) return alert("Add at least one subject!");
 
-      document.getElementById("rMadrasah").innerText = madrasah;
-      document.getElementById("rName").innerText = name;
-      document.getElementById("rClass").innerText = cls;
-      document.getElementById("rRoll").innerText = roll;
+      let totalScore = currentSubjects.reduce((a,b) => a+b.total,0);
+      let avg = (totalScore / currentSubjects.length).toFixed(2);
+      let grade = getGrade(avg);
+      let remark = getRemark(avg);
 
-      if (logoData) {
-        const logoEl = document.getElementById("rLogo");
-        logoEl.src = logoData;
-        logoEl.style.display = "block";
-      }
+      students.push({ madrasah, name, cls, roll, subjects:[...currentSubjects], totalScore, avg, grade, remark });
 
-      const resultTable = document.getElementById("resultTable");
-      resultTable.innerHTML = `<tr><th>Subject</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>`;
-      let totalScore = 0;
-      subjects.forEach(s => {
-        resultTable.innerHTML += `
-          <tr>
-            <td>${s.name}</td>
-            <td>${s.test}</td>
-            <td>${s.exam}</td>
-            <td>${s.total}</td>
-            <td>${s.grade}</td>
-          </tr>
-        `;
-        totalScore += s.total;
-      });
+      // reset for next student
+      currentSubjects = [];
+      renderSubjects();
+      document.getElementById("studentName").value = "";
+      document.getElementById("studentClass").value = "";
+      document.getElementById("studentRoll").value = "";
 
-      const avg = (totalScore / subjects.length).toFixed(2);
-      const overallGrade = getGrade(avg);
-      const remark = getRemark(avg);
-
-      document.getElementById("rTotal").innerText = totalScore;
-      document.getElementById("rAverage").innerText = avg;
-      document.getElementById("rGrade").innerText = overallGrade;
-      document.getElementById("rRemark").innerText = remark;
-
-      document.getElementById("result").style.display = "block";
+      alert("Student saved! Enter next student details.");
     }
 
-    function downloadPDF() {
-      const resultElement = document.getElementById("result");
-      const opt = {
+    function generateResults() {
+      if (students.length === 0) return alert("No students saved!");
+
+      // rank students by totalScore
+      students.sort((a,b) => b.totalScore - a.totalScore);
+      students.forEach((s,i) => s.position = i+1);
+
+      const container = document.getElementById("allResults");
+      container.innerHTML = "";
+      students.forEach(s => {
+        let card = document.createElement("div");
+        card.className = "result-card";
+        card.innerHTML = `
+          ${logoData ? `<img src="${logoData}" class="logo">` : ""}
+          <h2>${s.madrasah}</h2>
+          <p><b>Name:</b> ${s.name} | <b>Class:</b> ${s.cls} | <b>Roll No:</b> ${s.roll}</p>
+          <table>
+            <tr><th>Subject</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>
+            ${s.subjects.map(sub => `
+              <tr>
+                <td>${sub.name}</td>
+                <td>${sub.test}</td>
+                <td>${sub.exam}</td>
+                <td>${sub.total}</td>
+                <td>${sub.grade}</td>
+              </tr>
+            `).join("")}
+          </table>
+          <p><b>Total:</b> ${s.totalScore} | <b>Average:</b> ${s.avg} | <b>Grade:</b> ${s.grade}</p>
+          <p><b>Remarks:</b> ${s.remark}</p>
+          <p><b>Position in Class:</b> ${s.position}</p>
+          <div class="actions">
+            <button class="print-btn" onclick="printResult(this)">Print</button>
+            <button class="pdf-btn" onclick="downloadPDF(this)">Download PDF</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function printResult(btn) {
+      const card = btn.closest(".result-card");
+      let w = window.open("");
+      w.document.write(card.outerHTML);
+      w.print();
+      w.close();
+    }
+
+    function downloadPDF(btn) {
+      const card = btn.closest(".result-card");
+      html2pdf().from(card).set({
         margin: 0.5,
-        filename: 'madrasah_result.pdf',
+        filename: 'student_result.pdf',
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2 },
         jsPDF: { unit: 'in', format: 'A4', orientation: 'portrait' }
-      };
-      html2pdf().set(opt).from(resultElement).save();
+      }).save();
     }
   </script>
 </body>
